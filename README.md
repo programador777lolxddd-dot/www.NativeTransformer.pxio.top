@@ -1,5 +1,9 @@
 <div align="center">
-  <img src="./logo.png" alt="NativeTransformer" width="128">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./logo-light.svg">
+    <img src="./logo-light.svg" width="100" alt="NativeTransformer">
+  </picture>
 
   <h1>NativeTransformer</h1>
   <p><strong>Convierte archivos directamente en tu navegador.</strong></p>
