@@ -1,8 +1,8 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./logo-light.svg">
-    <img src="./logo-light.svg" alt="NativeTransformer">
+    <source media="(prefers-color-scheme: dark)" srcset="./readme-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./readme-light.svg">
+    <img width="100" height="100" src="./readme-light.svg" alt="NativeTransformer">
   </picture>
 
   <h1>NativeTransformer</h1>
