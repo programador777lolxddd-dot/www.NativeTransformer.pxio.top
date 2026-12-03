@@ -55,7 +55,7 @@ git clone https://github.com/programador777lolxddd-dot/www.NativeTransformer.pxi
 cd www.NativeTransformer.pxio.top
 ```
 
-Abre `public/index.html` directamente en el navegador. No requiere npm ni un servidor local para el motor de conversión.
+Abre `index.html` directamente en el navegador. No requiere npm ni un servidor local para el motor de conversión.
 
 ## Contribuciones
 
