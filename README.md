@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./transparent-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./transparent-light.svg">
-    <img width="100" height="100" src="./transparent-light.svg" alt="NativeTransformer">
+    <img width="140" height="140" src="./transparent-light.svg" alt="NativeTransformer">
   </picture>
 
   <h1>NativeTransformer</h1>
