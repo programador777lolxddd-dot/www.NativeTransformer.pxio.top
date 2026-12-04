@@ -1059,7 +1059,15 @@
           <div id="formatPills" class="format-pills" role="radiogroup" aria-label="Formato de destino"></div>
         </div>
 
-        <!-- Dynamic Image Options (Quality & Background) -->
+        <div class="option-group">
+<label><input type="checkbox" id="sameMode"> Optimizar en el mismo formato (opcional)</label>
+<div id="sizeOptions" class="hidden" style="margin-top:12px">
+<label for="maxSize">Peso máximo</label>
+<input id="maxSize" type="number" min="0.001" step="any" value="500" style="max-width:110px;color:inherit;background:transparent;border:1px solid #777;border-radius:8px;padding:8px">
+<select id="sizeUnit" style="color:inherit;background:#18181b;border-radius:8px;padding:8px"><option>KB</option><option>MB</option></select>
+<p style="font-size:12px;opacity:.8">Puede reducir la resolución o calidad de imágenes. No se elimina contenido de texto. Si no se alcanza el límite, se informa.</p>
+</div></div>
+<!-- Dynamic Image Options (Quality & Background) -->
         <div id="imageOptionsRow" class="options-row hidden">
           <div id="qualityOptionGroup" class="option-group">
             <div class="option-header">
@@ -1268,6 +1276,8 @@
 
       function resetUI() {
         revokeResultUrl();
+        $("sameMode").checked = false;
+        $("sizeOptions").classList.add("hidden");
         state.file = null;
         state.category = null;
         state.sourceExt = "";
@@ -1359,7 +1369,7 @@
         fileNameEl.textContent = state.file.name;
         fileStatsEl.innerHTML = `
           <span class="stat-chip">${formatBytes(state.file.size)}</span>
-          <span class="stat-chip">Detectado: ${state.sourceExt.toUpperCase()}</span>
+          <span class="stat-chip">Detectado: ${state.sourceExt.toUpperCase().replace(/[^A-Z0-9_-]/g, "")}</span>
           <span class="stat-chip">${extraStat}</span>
         `;
 
@@ -1367,7 +1377,10 @@
           state.category === "image" ? "Imagen raster / vectorial" : "Texto y datos";
 
         const pool = state.category === "image" ? IMAGE_TARGETS : TEXT_TARGETS;
-        const available = pool.filter((fmt) => fmt.ext !== state.sourceExt);
+        const same = $("sameMode").checked;
+        const original = pool.find(f => f.ext === state.sourceExt) || {ext:state.sourceExt,mime:state.file.type || "application/octet-stream",label:state.sourceExt.toUpperCase(),desc:"Original"};
+        const available = same ? [original] : pool.filter((fmt) => fmt.ext !== state.sourceExt);
+        $("sizeOptions").classList.toggle("hidden", !same);
 
         formatPills.innerHTML = "";
         available.forEach((fmt, idx) => {
@@ -1377,7 +1390,9 @@
           btn.setAttribute("role", "radio");
           btn.setAttribute("aria-checked", idx === 0 ? "true" : "false");
           btn.dataset.ext = fmt.ext;
-          btn.innerHTML = `<span>${fmt.label}</span><span class="ext-sub">${fmt.desc}</span>`;
+          const label = document.createElement("span"); label.textContent = fmt.label;
+          const desc = document.createElement("span"); desc.className = "ext-sub"; desc.textContent = fmt.desc;
+          btn.append(label, desc);
           btn.addEventListener("click", () => selectTargetFormat(fmt));
           formatPills.appendChild(btn);
         });
@@ -1455,11 +1470,11 @@
         return new Blob([buffer], { type: "image/bmp" });
       }
 
-      function convertImage(img, targetFmt) {
+      function convertImage(img, targetFmt, scale = 1, quality = state.quality) {
         return new Promise((resolve, reject) => {
           const canvas = document.createElement("canvas");
-          const w = img.naturalWidth || 800;
-          const h = img.naturalHeight || 600;
+          const w = Math.max(1, Math.floor((img.naturalWidth || 800) * scale));
+          const h = Math.max(1, Math.floor((img.naturalHeight || 600) * scale));
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext("2d");
@@ -1485,10 +1500,11 @@
           canvas.toBlob(
             (blob) => {
               if (!blob) reject(new Error("El navegador no pudo generar el archivo de imagen."));
+              else if (blob.type !== targetFmt.mime) reject(new Error("El navegador no admite codificar este formato."));
               else resolve(blob);
             },
             targetFmt.mime,
-            state.quality
+            quality
           );
         });
       }
@@ -1724,6 +1740,27 @@
       /* ======================================================================
          EXECUTION & RESULT RENDERING
          ====================================================================== */
+      async function optimizeSame(file, fmt, img, raw, category, limit) {
+        if (!Number.isSafeInteger(limit) || limit < 1) throw new Error("Introduce un límite válido.");
+        if (file.size <= limit) return file;
+        if (category === "image" && ["png","jpg","webp","bmp"].includes(fmt.ext)) {
+          let scale = 1;
+          for (let i = 0; i < 32; i++) {
+            const lossy = ["jpg","webp"].includes(fmt.ext);
+            for (const q of (lossy ? [0.92,0.75,0.5,0.25,0.1] : [1])) {
+              const blob = await convertImage(img, fmt, scale, q);
+              if (blob.size <= limit) return blob;
+            }
+            if (Math.floor(img.naturalWidth * scale) <= 1 && Math.floor(img.naturalHeight * scale) <= 1) break;
+            scale *= 0.65;
+          }
+        } else if (fmt.ext === "json") {
+          const compact = new Blob([JSON.stringify(JSON.parse(raw))], {type:fmt.mime});
+          if (compact.size <= limit) return compact;
+        }
+        throw new Error("No se puede alcanzar el peso máximo conservando este formato y su contenido compatible.");
+      }
+
       async function runConversion() {
         if (!state.file || !state.selectedTarget) return;
         hideError();
@@ -1738,7 +1775,15 @@
           let blob = null;
           let previewText = null;
 
-          if (state.category === "image") {
+          const sourceFile = state.file;
+          const target = state.selectedTarget;
+          const same = $("sameMode").checked;
+          if (same) {
+            const limit = Math.floor(Number($("maxSize").value) * ($("sizeUnit").value === "MB" ? 1048576 : 1024));
+            blob = await optimizeSame(sourceFile, target, state.imageEl, state.sourceText, state.category, limit);
+            if (state.category !== "image") previewText = await blob.text();
+            await minDelay;
+          } else if (state.category === "image") {
             const [resBlob] = await Promise.all([
               convertImage(state.imageEl, state.selectedTarget),
               minDelay
@@ -1751,12 +1796,13 @@
             previewText = res.text;
           }
 
+          if (state.file !== sourceFile || state.selectedTarget !== target || $("sameMode").checked !== same) { convertSkeleton.classList.add("hidden"); return; }
           state.resultBlob = blob;
           state.resultText = previewText;
           state.resultUrl = URL.createObjectURL(blob);
 
           const baseName = state.file.name.replace(/\.[^/.]+$/, "") || "archivo";
-          const outName = `${baseName}.${state.selectedTarget.ext}`;
+          const outName = same ? state.file.name : `${baseName}.${state.selectedTarget.ext}`;
 
           downloadBtn.href = state.resultUrl;
           downloadBtn.download = outName;
@@ -1885,6 +1931,13 @@
         });
       });
 
+      $("sameMode").addEventListener("change", () => {
+        if (!state.file) return;
+        revokeResultUrl();
+        resultCard.classList.add("hidden");
+        hideError();
+        renderDetectedFile(state.category === "image" ? state.imageEl.naturalWidth + " × " + state.imageEl.naturalHeight + " px" : state.sourceText.split(/\r?\n/).length + " líneas");
+      });
       convertBtn.addEventListener("click", runConversion);
 
       copyResultBtn.addEventListener("click", async () => {
