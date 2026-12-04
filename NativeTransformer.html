@@ -936,11 +936,8 @@
 .optimize-note{margin:0;font-size:12px;line-height:1.6;opacity:.72}
 @media(max-width:480px){.optimize-panel{padding:14px}.optimize-toggle{gap:10px}.optimize-icon{width:34px;height:34px}.optimize-fields{grid-template-columns:minmax(0,1fr) 85px}}
 
-html { scrollbar-width: thin; scrollbar-color: transparent transparent; scrollbar-gutter: stable both-edges; }
-html:hover, html:focus-within { scrollbar-color: rgba(100,116,139,.42) transparent; }
-html::-webkit-scrollbar { width: 6px; }
-html::-webkit-scrollbar-track { background: transparent; }
-html::-webkit-scrollbar-thumb { background: rgba(100,116,139,.42); border-radius: 99px; }
+html, body { scrollbar-width: none; -ms-overflow-style: none; scrollbar-gutter: auto; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .optimize-collapse { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1),opacity .24s ease; }
 .optimize-collapse.is-open { grid-template-rows:1fr; opacity:1; }
 .optimize-clip { min-height:0; overflow:hidden; }
