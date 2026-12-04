@@ -947,6 +947,11 @@ html::-webkit-scrollbar-thumb { background: rgba(100,116,139,.42); border-radius
 .optimize-settings { transform:translateY(-8px); transition:transform .38s cubic-bezier(.22,1,.36,1); padding-bottom:5px; }
 .optimize-collapse.is-open .optimize-settings { transform:translateY(0); }
 @media(prefers-reduced-motion:reduce){.optimize-collapse,.optimize-settings,.optimize-switch span,.optimize-switch span:after{transition:none!important}}
+
+.format-pills.same-format { grid-template-columns:minmax(0,1fr); }
+.format-pills .format-pill { animation: nt-pill-enter .32s cubic-bezier(.22,1,.36,1) both; animation-delay:var(--pill-delay,0ms); }
+@keyframes nt-pill-enter { from { opacity:0; transform:translateY(7px) scale(.96); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media(prefers-reduced-motion:reduce){.format-pills .format-pill{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1431,6 +1436,7 @@ html::-webkit-scrollbar-thumb { background: rgba(100,116,139,.42); border-radius
         setOptimizeOpen(same);
 
         formatPills.innerHTML = "";
+        formatPills.classList.toggle("same-format", same);
         available.forEach((fmt, idx) => {
           const btn = document.createElement("button");
           btn.type = "button";
@@ -1438,6 +1444,7 @@ html::-webkit-scrollbar-thumb { background: rgba(100,116,139,.42); border-radius
           btn.setAttribute("role", "radio");
           btn.setAttribute("aria-checked", idx === 0 ? "true" : "false");
           btn.dataset.ext = fmt.ext;
+          btn.style.setProperty("--pill-delay", `${Math.min(idx, 5) * 35}ms`);
           const label = document.createElement("span"); label.textContent = fmt.label;
           const desc = document.createElement("span"); desc.className = "ext-sub"; desc.textContent = fmt.desc;
           btn.append(label, desc);
