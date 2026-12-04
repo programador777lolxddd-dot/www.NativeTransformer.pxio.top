@@ -913,7 +913,29 @@
       .workspace-card { padding: 16px; }
       .format-pills { grid-template-columns: repeat(2, 1fr); }
     }
-  </style>
+  
+.optimize-panel{border:1px solid rgba(148,163,184,.23);border-radius:18px;padding:18px;background:linear-gradient(135deg,rgba(6,182,212,.07),rgba(139,92,246,.06));transition:border-color .2s,background .2s}
+.optimize-panel:has(#sameMode:checked){border-color:rgba(34,211,238,.48);background:linear-gradient(135deg,rgba(6,182,212,.12),rgba(139,92,246,.08))}
+.optimize-toggle{display:flex;align-items:center;gap:14px;cursor:pointer;min-height:48px}
+.optimize-icon{display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;border-radius:12px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.25);color:#67e8f9;font-size:24px}
+.optimize-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.optimize-copy strong{font-size:14px;font-weight:650}.optimize-copy small{font-size:12px;line-height:1.5;color:inherit;opacity:.7}
+.optimize-switch{position:relative;display:block;width:48px;height:28px;flex-shrink:0}
+.optimize-switch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;z-index:1}
+.optimize-switch span{position:absolute;inset:0;border-radius:99px;background:rgba(148,163,184,.22);border:1px solid rgba(148,163,184,.35);transition:background .2s}
+.optimize-switch span:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#e2e8f0;transition:transform .2s}
+.optimize-switch input:checked+span{background:linear-gradient(110deg,#0891b2,#7c3aed);border-color:transparent}
+.optimize-switch input:checked+span:after{transform:translateX(20px);background:white}
+.optimize-switch input:focus-visible+span{outline:2px solid #67e8f9;outline-offset:4px}
+.optimize-settings{margin-top:18px;padding-top:18px;border-top:1px solid rgba(148,163,184,.2);display:flex;flex-direction:column;gap:12px}
+.optimize-heading{font-size:12px;font-weight:600;letter-spacing:.035em}
+.optimize-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,125px);gap:12px}
+.optimize-fields input,.optimize-fields select{box-sizing:border-box;width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,.35);background:rgba(15,23,42,.35);color:inherit;font:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+.optimize-fields select{color-scheme:dark;cursor:pointer}.optimize-fields select option{background:#18181b;color:#fff}
+.optimize-fields input:focus,.optimize-fields select:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.13)}
+.optimize-note{margin:0;font-size:12px;line-height:1.6;opacity:.72}
+@media(max-width:480px){.optimize-panel{padding:14px}.optimize-toggle{gap:10px}.optimize-icon{width:34px;height:34px}.optimize-fields{grid-template-columns:minmax(0,1fr) 85px}}
+</style>
 </head>
 <body>
   <!-- Dynamic Liquid Orbs Background -->
@@ -1059,14 +1081,21 @@
           <div id="formatPills" class="format-pills" role="radiogroup" aria-label="Formato de destino"></div>
         </div>
 
-        <div class="option-group">
-<label><input type="checkbox" id="sameMode"> Optimizar en el mismo formato (opcional)</label>
-<div id="sizeOptions" class="hidden" style="margin-top:12px">
-<label for="maxSize">Peso máximo</label>
-<input id="maxSize" type="number" min="0.001" step="any" value="500" style="max-width:110px;color:inherit;background:transparent;border:1px solid #777;border-radius:8px;padding:8px">
-<select id="sizeUnit" style="color:inherit;background:#18181b;border-radius:8px;padding:8px"><option>KB</option><option>MB</option></select>
-<p style="font-size:12px;opacity:.8">Puede reducir la resolución o calidad de imágenes. No se elimina contenido de texto. Si no se alcanza el límite, se informa.</p>
-</div></div>
+        <section class="optimize-panel">
+  <label class="optimize-toggle">
+    <span class="optimize-icon" aria-hidden="true">↘</span>
+    <span class="optimize-copy"><strong>Optimizar archivo</strong><small>Conserva el formato original y reduce su peso.</small></span>
+    <span class="optimize-switch"><input type="checkbox" id="sameMode" role="switch"><span aria-hidden="true"></span></span>
+  </label>
+  <div id="sizeOptions" class="hidden optimize-settings">
+    <label for="maxSize" class="optimize-heading">Peso máximo del archivo</label>
+    <div class="optimize-fields">
+      <input id="maxSize" type="number" min="0.001" step="any" value="500">
+      <select id="sizeUnit" aria-label="Unidad de peso"><option>KB</option><option>MB</option></select>
+    </div>
+    <p class="optimize-note">Las imágenes pueden reducir su resolución o calidad. No se elimina contenido de texto. Si no se alcanza el límite, se informa.</p>
+  </div>
+</section>
 <!-- Dynamic Image Options (Quality & Background) -->
         <div id="imageOptionsRow" class="options-row hidden">
           <div id="qualityOptionGroup" class="option-group">
@@ -1379,7 +1408,7 @@
         const pool = state.category === "image" ? IMAGE_TARGETS : TEXT_TARGETS;
         const same = $("sameMode").checked;
         const original = pool.find(f => f.ext === state.sourceExt) || {ext:state.sourceExt,mime:state.file.type || "application/octet-stream",label:state.sourceExt.toUpperCase(),desc:"Original"};
-        const available = same ? [original] : pool.filter((fmt) => fmt.ext !== state.sourceExt);
+        const available = same ? [{...original,desc:"Conservar formato"}] : pool.filter((fmt) => fmt.ext !== state.sourceExt);
         $("sizeOptions").classList.toggle("hidden", !same);
 
         formatPills.innerHTML = "";
@@ -1408,7 +1437,7 @@
           el.setAttribute("aria-checked", active ? "true" : "false");
         });
 
-        convertBtnLabel.textContent = `Convertir a ${fmt.label}`;
+        convertBtnLabel.textContent = $("sameMode").checked ? `Optimizar ${fmt.label}` : `Convertir a ${fmt.label}`;
 
         // Show relevant image options dynamically
         if (state.category === "image") {
