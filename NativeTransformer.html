@@ -935,6 +935,18 @@
 .optimize-fields input:focus,.optimize-fields select:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.13)}
 .optimize-note{margin:0;font-size:12px;line-height:1.6;opacity:.72}
 @media(max-width:480px){.optimize-panel{padding:14px}.optimize-toggle{gap:10px}.optimize-icon{width:34px;height:34px}.optimize-fields{grid-template-columns:minmax(0,1fr) 85px}}
+
+html { scrollbar-width: thin; scrollbar-color: transparent transparent; scrollbar-gutter: stable both-edges; }
+html:hover, html:focus-within { scrollbar-color: rgba(100,116,139,.42) transparent; }
+html::-webkit-scrollbar { width: 6px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: rgba(100,116,139,.42); border-radius: 99px; }
+.optimize-collapse { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1),opacity .24s ease; }
+.optimize-collapse.is-open { grid-template-rows:1fr; opacity:1; }
+.optimize-clip { min-height:0; overflow:hidden; }
+.optimize-settings { transform:translateY(-8px); transition:transform .38s cubic-bezier(.22,1,.36,1); padding-bottom:5px; }
+.optimize-collapse.is-open .optimize-settings { transform:translateY(0); }
+@media(prefers-reduced-motion:reduce){.optimize-collapse,.optimize-settings,.optimize-switch span,.optimize-switch span:after{transition:none!important}}
 </style>
 </head>
 <body>
@@ -1087,14 +1099,14 @@
     <span class="optimize-copy"><strong>Optimizar archivo</strong><small>Conserva el formato original y reduce su peso.</small></span>
     <span class="optimize-switch"><input type="checkbox" id="sameMode" role="switch"><span aria-hidden="true"></span></span>
   </label>
-  <div id="sizeOptions" class="hidden optimize-settings">
+  <div id="sizeOptions" class="optimize-collapse" inert aria-hidden="true"><div class="optimize-clip"><div class="optimize-settings">
     <label for="maxSize" class="optimize-heading">Peso máximo del archivo</label>
     <div class="optimize-fields">
       <input id="maxSize" type="number" min="0.001" step="any" value="500">
       <select id="sizeUnit" aria-label="Unidad de peso"><option>KB</option><option>MB</option></select>
     </div>
     <p class="optimize-note">Las imágenes pueden reducir su resolución o calidad. No se elimina contenido de texto. Si no se alcanza el límite, se informa.</p>
-  </div>
+  </div></div></div>
 </section>
 <!-- Dynamic Image Options (Quality & Background) -->
         <div id="imageOptionsRow" class="options-row hidden">
@@ -1303,10 +1315,17 @@
         }
       }
 
+      function setOptimizeOpen(open) {
+        const panel = $("sizeOptions");
+        panel.classList.toggle("is-open", open);
+        panel.inert = !open;
+        panel.setAttribute("aria-hidden", String(!open));
+      }
+
       function resetUI() {
         revokeResultUrl();
         $("sameMode").checked = false;
-        $("sizeOptions").classList.add("hidden");
+        setOptimizeOpen(false);
         state.file = null;
         state.category = null;
         state.sourceExt = "";
@@ -1409,7 +1428,7 @@
         const same = $("sameMode").checked;
         const original = pool.find(f => f.ext === state.sourceExt) || {ext:state.sourceExt,mime:state.file.type || "application/octet-stream",label:state.sourceExt.toUpperCase(),desc:"Original"};
         const available = same ? [{...original,desc:"Conservar formato"}] : pool.filter((fmt) => fmt.ext !== state.sourceExt);
-        $("sizeOptions").classList.toggle("hidden", !same);
+        setOptimizeOpen(same);
 
         formatPills.innerHTML = "";
         available.forEach((fmt, idx) => {
